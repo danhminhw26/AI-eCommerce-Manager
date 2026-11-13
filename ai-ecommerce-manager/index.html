@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AI E-commerce Manager – Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Login -->
+  <div id="login">
+    <div class="lbox">
+      <h2>AI E-commerce Manager</h2>
+      <p class="mut" style="margin:0 0 14px">Đăng nhập để xem bảng điều khiển.</p>
+      <label>Tên đăng nhập
+        <input id="lu" autocomplete="username" onkeydown="if(event.key=='Enter')doLogin()">
+      </label>
+      <label>Mật khẩu
+        <input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key=='Enter')doLogin()">
+      </label>
+      <div id="lerr" class="neg" role="alert" style="min-height:20px"></div>
+      <button class="pri" onclick="doLogin()">Đăng nhập</button>
+      <div class="hint">
+        Tài khoản demo: <b>admin</b> / <b>demo1234</b>.
+        Đây chỉ là cổng đăng nhập giả lập trên trình duyệt, chưa bảo mật thật.
+        Bản chính thức sẽ xác thực ở backend (phiên làm việc an toàn, phân quyền).
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <nav id="nav">
+      <h1>AI E-commerce Manager</h1>
+    </nav>
+    <div class="wrap">
+      <header>
+        <button class="menu" onclick="document.getElementById('nav').classList.toggle('open')" aria-label="Mở menu">☰</button>
+        <h2 id="ttl"></h2>
+        <span class="demo">DEMO · dữ liệu mô phỏng</span>
+        <select id="rng">
+          <option value="1">Hôm nay</option>
+          <option value="2">Hôm qua</option>
+          <option value="7">7 ngày</option>
+          <option value="30" selected>30 ngày</option>
+          <option value="m">Tháng này</option>
+          <option value="p">Tháng trước</option>
+        </select>
+        <button onclick="logout()">Đăng xuất</button>
+      </header>
+      <main id="main"></main>
+    </div>
+  </div>
+
+  <!-- Bot -->
+  <div id="bot" style="display:none">
+    <div id="bub" class="bub" hidden onclick="openBot()"></div>
+    <div id="bpanel" hidden role="dialog" aria-label="Trợ lý AI">
+      <div class="bh">
+        <b>Đánh giá hôm nay</b>
+        <button onclick="document.getElementById('bpanel').hidden=true" aria-label="Đóng">✕</button>
+      </div>
+      <div id="brev"></div>
+      <div class="bar">
+        <button class="pri" onclick="ask('Hãy đánh giá tình hình kinh doanh hôm nay so với hôm qua và 7 ngày trước, rồi đưa 3 giải pháp hữu ích có số liệu.')">
+          Phân tích sâu bằng AI
+        </button>
+      </div>
+      <div id="bchat" class="chat" style="height:auto;max-height:220px"></div>
+      <div class="bar" style="margin:8px 0 0">
+        <input id="bq" style="flex:1;min-width:0" placeholder="Hỏi về kinh doanh, kinh tế..."
+          onkeydown="if(event.key==='Enter'){ask(this.value);this.value=''}">
+        <button class="pri" onclick="ask(document.getElementById('bq').value);document.getElementById('bq').value=''">Gửi</button>
+      </div>
+    </div>
+    <button id="chibi" onclick="openBot()" aria-label="Mở trợ lý AI">
+      <img alt="" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2w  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">
+      <svg viewBox="0 0 60 44" aria-hidden="true">
+        <rect x="19" y="32" width="9" height="11" rx="4" fill="#14213d"/>
+        <rect x="32" y="32" width="9" height="11" rx="4" fill="#14213d"/>
+        <ellipse cx="23.5" cy="42.5" rx="6" ry="2.5" fill="#fff" stroke="#14213d"/>
+        <ellipse cx="36.5" cy="42.5" rx="6" ry="2.5" fill="#fff" stroke="#14213d"/>
+        <rect x="5" y="14" width="9" height="16" rx="4.5" fill="#f1c9a5"/>
+        <rect x="46" y="14" width="9" height="16" rx="4.5" fill="#f1c9a5"/>
+        <rect x="14" y="8" width="32" height="27" rx="10" fill="#fff" stroke="#14213d" stroke-width="1.5"/>
+        <path d="M24 8l6 8 6-8z" fill="#14213d"/>
+        <rect x="29" y="16" width="2" height="9" fill="#14213d"/>
+      </svg>
+    </button>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
