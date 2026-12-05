@@ -12,7 +12,8 @@ Hệ thống quản lý và phân tích bán hàng Shopee Việt Nam + TikTok Sh
 | Khung kết nối Shopee/TikTok (OAuth, token, đồng bộ, webhook) | Có, **chưa đối chiếu tài liệu chính thức, chưa thử với sàn thật** |
 | Lấy đơn/sản phẩm/tồn kho thật từ sàn | **Chưa** (chưa có `OrderFetcher`) |
 | Trợ lý AI ở backend (trò chuyện, gọi công cụ truy vấn dữ liệu thật) | Có, **chưa gọi thử với khóa thật** (cần `ANTHROPIC_API_KEY`, docs mục 9) |
-| Xuất .xlsx, quản lý danh mục/người dùng | **Chưa** |
+| Quản lý người dùng, danh mục sản phẩm | Có |
+| Xuất .xlsx, ảnh sản phẩm | **Chưa** |
 
 Lưu ý: mã đã qua kiểm tra cú pháp và chạy thử giao diện bằng trình duyệt giả lập, nhưng **chưa từng chạy migration/test trong Laravel thật**. Đẩy lên GitHub rồi xem kết quả ở tab Actions, hoặc chạy `php artisan test` trên máy bạn.
 

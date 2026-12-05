@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\IntegrationController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\WebhookController;
 use App\Support\Menu;
 use Illuminate\Support\Facades\Route;
@@ -100,5 +102,18 @@ Route::prefix('api/v1')->middleware('auth')->group(function () {
         Route::get('conversations', [AiController::class, 'conversations']);
         Route::get('conversations/{conversation}', [AiController::class, 'show'])->whereNumber('conversation');
         Route::delete('conversations/{conversation}', [AiController::class, 'destroy'])->whereNumber('conversation');
+    });
+    Route::middleware('permission:users.manage')->group(function () {
+        Route::get('users', [UserController::class, 'index']);
+        Route::get('roles', [UserController::class, 'roles']);
+        Route::post('users', [UserController::class, 'store']);
+        Route::put('users/{user}', [UserController::class, 'update']);
+    });
+
+    Route::get('categories', [CategoryController::class, 'index'])->middleware('permission:products.view,products.manage');
+    Route::middleware('permission:products.manage')->group(function () {
+        Route::post('categories', [CategoryController::class, 'store']);
+        Route::put('categories/{category}', [CategoryController::class, 'update']);
+        Route::delete('categories/{category}', [CategoryController::class, 'destroy']);
     });
 });

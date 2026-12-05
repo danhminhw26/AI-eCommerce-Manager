@@ -227,7 +227,7 @@ app/Support/Menu.php                       danh mục trang + quyền (dùng cho
 Phân quyền giao diện: menu và nút chỉ hiện khi người dùng có quyền, nhưng quyền thật được kiểm ở backend cho từng route và từng API.
 Bot chibi chỉ hiện với người có quyền `reports.view`; nó đánh giá ngày hôm nay từ số liệu thật. **Trò chuyện AI chưa khả dụng** vì module AI chưa viết ở backend, ô nhập bị khóa và ghi rõ như vậy.
 
-Những mục prototype có nhưng bản chính thức chưa có: quản lý danh mục sản phẩm (cột `category_id` có sẵn nhưng chưa có API/giao diện), ảnh sản phẩm, quản lý người dùng, trang cài đặt hệ thống riêng (đổi giao diện sáng/tối nằm ở thanh trên).
+Những mục prototype có nhưng bản chính thức chưa có: ảnh sản phẩm, trang cài đặt hệ thống riêng (đổi giao diện sáng/tối nằm ở thanh trên). Quản lý danh mục và người dùng: xem mục 10.
 
 ## 9. Trợ lý AI (backend)
 
@@ -268,4 +268,22 @@ sequenceDiagram
 - Test dùng `Http::fake` để kiểm tra định dạng request/response, vòng gọi công cụ, phân quyền, cô lập hội thoại, giới hạn vòng lặp và không lộ khóa. **Chưa gọi thử với khóa thật**: định dạng theo Messages API (`x-api-key`, `anthropic-version: 2023-06-01`, `tools`, `tool_use`/`tool_result`) và tên mô hình mặc định cần bạn xác nhận khi có khóa.
 - Chưa có phản hồi theo luồng (streaming), chưa dùng bảng `ai_analysis_histories`, chưa có dữ liệu quảng cáo nên trợ lý không đưa số liệu quảng cáo.
 - Mỗi câu hỏi tốn token của tài khoản Anthropic của bạn; hãy theo dõi chi phí.
+
+## 10. Quản lý người dùng và danh mục
+
+**Người dùng** (trang `/users`, quyền `users.manage`, mặc định chỉ chủ sở hữu): thêm, sửa tên/email/vai trò, đặt lại mật khẩu, khóa/mở khóa.
+- Mật khẩu tối thiểu 10 ký tự, được băm; API không bao giờ trả mật khẩu hay `remember_token`.
+- Không xóa cứng tài khoản, chỉ khóa, để giữ lịch sử thao tác.
+- Khóa, đổi mật khẩu hoặc đổi vai trò sẽ xóa mọi phiên đăng nhập của người đó (bảng `sessions`) và làm mới `remember_token`, nên có hiệu lực ngay.
+- Không tự khóa hoặc tự đổi vai trò của chính mình; luôn phải còn ít nhất một chủ sở hữu đang hoạt động (kể cả khi thao tác bởi người có quyền `users.manage` nhưng không phải chủ sở hữu).
+
+**Danh mục sản phẩm** (`/api/v1/categories`, xem: `products.view`, sửa: `products.manage`): có danh mục cha/con (chặn vòng lặp), slug ASCII tự sinh và tự tránh trùng. Xóa danh mục không xóa sản phẩm: sản phẩm về "Chưa phân loại". Trang Sản phẩm có chọn danh mục trong form, lọc theo danh mục và hộp quản lý danh mục.
+
+| Method | Đường dẫn | Quyền |
+|---|---|---|
+| GET, POST | /users | users.manage |
+| PUT | /users/{id} | users.manage |
+| GET | /roles | users.manage |
+| GET | /categories | products.view hoặc products.manage |
+| POST, PUT, DELETE | /categories[/{id}] | products.manage |
 
