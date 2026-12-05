@@ -228,3 +228,44 @@ Phân quyền giao diện: menu và nút chỉ hiện khi người dùng có quy
 Bot chibi chỉ hiện với người có quyền `reports.view`; nó đánh giá ngày hôm nay từ số liệu thật. **Trò chuyện AI chưa khả dụng** vì module AI chưa viết ở backend, ô nhập bị khóa và ghi rõ như vậy.
 
 Những mục prototype có nhưng bản chính thức chưa có: quản lý danh mục sản phẩm (cột `category_id` có sẵn nhưng chưa có API/giao diện), ảnh sản phẩm, quản lý người dùng, trang cài đặt hệ thống riêng (đổi giao diện sáng/tối nằm ở thanh trên).
+
+## 9. Trợ lý AI (backend)
+
+```mermaid
+sequenceDiagram
+  participant UI as Bot (bot.js)
+  participant API as AiController
+  participant S as AiAssistantService
+  participant M as Anthropic API
+  participant T as AiToolbox
+  UI->>API: POST /api/v1/ai/chat (session + CSRF)
+  API->>S: chat(user, conversation, message)
+  loop tối đa 6 vòng
+    S->>M: messages + tools (khóa API chỉ ở backend)
+    M-->>S: tool_use
+    S->>T: execute(tool, input) [kiểm quyền, kiểm tham số]
+    T-->>S: số liệu từ ReportService / database
+  end
+  M-->>S: câu trả lời cuối
+  S-->>API: lưu ai_conversations/ai_messages
+  API-->>UI: reply + tên công cụ đã dùng
+```
+
+| Công cụ | Quyền cần | Nguồn số liệu |
+|---|---|---|
+| get_business_summary | reports.view | ReportService::summary |
+| get_daily_metrics | reports.view | ReportService::daily (tối đa 62 dòng) |
+| get_top_products | reports.view | ReportService::topProducts |
+| project_month_end_revenue | reports.view | trung bình ngày × số ngày trong tháng, tính ở máy chủ |
+| get_inventory_status | inventory.view/manage | bảng inventories, order_items |
+| get_connection_status | integrations.manage | shops, shop_sync_states (không có token) |
+
+**Chống bịa số liệu:** mô hình không có số liệu nào ngoài kết quả công cụ; system prompt buộc phải gọi công cụ, nêu khoảng thời gian, nói rõ khi `profit = null` (chưa đủ dữ liệu) và không khẳng định nguyên nhân khi thiếu bằng chứng. Dự báo cuối tháng do máy chủ tính, mô hình chỉ diễn giải.
+**An toàn:** khóa API chỉ đọc từ `.env`, không trả ra giao diện, không ghi log, lỗi trả thông điệp chung; công cụ chỉ-đọc và lọc theo quyền; kết quả công cụ được coi là dữ liệu (chống chèn chỉ dẫn qua tên sản phẩm); mỗi hội thoại chỉ chủ sở hữu truy cập được (người khác nhận 404); giới hạn 20 yêu cầu/phút và 2000 ký tự mỗi câu hỏi; tối đa 6 vòng gọi công cụ.
+**API:** `GET /ai/status`, `POST /ai/chat`, `GET /ai/conversations`, `GET|DELETE /ai/conversations/{id}` (quyền `ai.use`: chủ sở hữu và quản lý).
+**Cấu hình:** `ANTHROPIC_API_KEY`, `AI_MODEL` (mặc định `claude-sonnet-5-5`), `AI_MAX_TOKENS`. Để trống khóa thì chat tắt và bot hiển thị rõ lý do.
+**Giới hạn và mức xác minh:**
+- Test dùng `Http::fake` để kiểm tra định dạng request/response, vòng gọi công cụ, phân quyền, cô lập hội thoại, giới hạn vòng lặp và không lộ khóa. **Chưa gọi thử với khóa thật**: định dạng theo Messages API (`x-api-key`, `anthropic-version: 2023-06-01`, `tools`, `tool_use`/`tool_result`) và tên mô hình mặc định cần bạn xác nhận khi có khóa.
+- Chưa có phản hồi theo luồng (streaming), chưa dùng bảng `ai_analysis_histories`, chưa có dữ liệu quảng cáo nên trợ lý không đưa số liệu quảng cáo.
+- Mỗi câu hỏi tốn token của tài khoản Anthropic của bạn; hãy theo dõi chi phí.
+
