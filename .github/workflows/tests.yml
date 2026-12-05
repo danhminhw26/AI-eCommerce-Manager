@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
 
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         php: [8.2, 8.3]
 
@@ -41,4 +41,15 @@ jobs:
         run: php artisan key:generate
 
       - name: Execute tests
-        run: php artisan test
+        shell: bash
+        run: php artisan test 2>&1 | tee test-output.txt
+
+      - name: Show test failures as annotations
+        if: failure()
+        shell: bash
+        run: |
+          esc() { sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g'; }
+          a=$(grep -n -B1 -A10 -E "FAIL|ERROR|Exception|Error:|SQLSTATE|not found|Failed asserting" test-output.txt | head -c 3600 | esc)
+          b=$(tail -c 3000 test-output.txt | esc)
+          echo "::error title=Loi dau tien::$a"
+          echo "::error title=Cuoi log::$b"
