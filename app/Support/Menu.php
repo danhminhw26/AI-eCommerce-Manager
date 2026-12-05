@@ -17,6 +17,7 @@ class Menu
         'finance' => ['label' => 'Tài chính', 'path' => 'finance', 'perms' => ['finance.view'], 'range' => true],
         'daily' => ['label' => 'Báo cáo ngày', 'path' => 'daily', 'perms' => ['reports.view'], 'range' => true],
         'alerts' => ['label' => 'Cảnh báo', 'path' => 'alerts', 'perms' => ['reports.view'], 'range' => false],
+        'users' => ['label' => 'Người dùng', 'path' => 'users', 'perms' => ['users.manage'], 'range' => false],
         'integrations' => ['label' => 'Kết nối sàn', 'path' => 'integrations', 'perms' => ['integrations.manage'], 'range' => false],
     ];
 
