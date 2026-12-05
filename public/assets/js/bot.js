@@ -1,4 +1,4 @@
-/* Bot chibi: đánh giá ngày hôm nay từ số liệu thật trong hệ thống. Chưa có trò chuyện AI vì module AI chưa được kết nối ở backend. */
+/* Bot chibi: đánh giá ngày hôm nay từ số liệu thật; trò chuyện AI chạy qua backend (/api/v1/ai/chat) khi đã cấu hình khóa API. */
 (function () {
   const { $, esc, num, vnd, pct, api, can, todayVN, addDays, blockers } = ECM;
   const root = document.getElementById('bot');
@@ -6,9 +6,8 @@
   const avatar = root.dataset.avatar;
   root.innerHTML = `<div id="bub" class="bub" hidden role="status"></div>
     <div id="bpanel" hidden role="dialog" aria-label="Đánh giá hôm nay"><div class="bh"><b>Đánh giá hôm nay</b><button id="bclose" aria-label="Đóng">✕</button></div><div id="brev"><div class="skel"></div></div>
-      <p class="note">Trò chuyện với trợ lý AI chưa khả dụng: module AI chưa được kết nối ở backend.</p>
-      <div class="bar" style="margin:0"><input disabled placeholder="Hỏi trợ lý AI (chưa khả dụng)" style="flex:1;min-width:0"><button disabled>Gửi</button></div></div>
-    <button id="chibi" aria-label="Mở đánh giá hôm nay"><img alt="" src="${esc(avatar)}"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="19" y="32" width="9" height="11" rx="4" fill="#14213d"/><rect x="32" y="32" width="9" height="11" rx="4" fill="#14213d"/><ellipse cx="23.5" cy="42.5" rx="6" ry="2.5" fill="#fff" stroke="#14213d"/><ellipse cx="36.5" cy="42.5" rx="6" ry="2.5" fill="#fff" stroke="#14213d"/><rect x="5" y="14" width="9" height="16" rx="4.5" fill="#f1c9a5"/><rect x="46" y="14" width="9" height="16" rx="4.5" fill="#f1c9a5"/><rect x="14" y="8" width="32" height="27" rx="10" fill="#fff" stroke="#14213d" stroke-width="1.5"/><path d="M24 8l6 8 6-8z" fill="#14213d"/><rect x="29" y="16" width="2" height="9" fill="#14213d"/></svg></button>`;
+      <div id="aichat"></div></div>
+        <button id="chibi" aria-label="Mở đánh giá hôm nay"><img alt="" src="${esc(avatar)}"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="19" y="32" width="9" height="11" rx="4" fill="#14213d"/><rect x="32" y="32" width="9" height="11" rx="4" fill="#14213d"/><ellipse cx="23.5" cy="42.5" rx="6" ry="2.5" fill="#fff" stroke="#14213d"/><ellipse cx="36.5" cy="42.5" rx="6" ry="2.5" fill="#fff" stroke="#14213d"/><rect x="5" y="14" width="9" height="16" rx="4.5" fill="#f1c9a5"/><rect x="46" y="14" width="9" height="16" rx="4.5" fill="#f1c9a5"/><rect x="14" y="8" width="32" height="27" rx="10" fill="#fff" stroke="#14213d" stroke-width="1.5"/><path d="M24 8l6 8 6-8z" fill="#14213d"/><rect x="29" y="16" width="2" height="9" fill="#14213d"/></svg></button>`;
   const bub = $('#bub'); const panel = $('#bpanel'); let cache = null;
   const chg = (a, b) => (b ? (a - b) / b : null);
   const sg = (x) => (x == null ? 'chưa có dữ liệu để so sánh' : (x >= 0 ? '+' : '') + pct(x));
@@ -61,6 +60,38 @@
   bub.addEventListener('click', open);
   $('#bclose').addEventListener('click', () => { panel.hidden = true; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') panel.hidden = true; });
+
+
+  // ---- trò chuyện AI (backend gọi mô hình; giao diện không giữ khóa) ----
+  const TOOL = { get_business_summary: 'báo cáo tổng hợp', get_daily_metrics: 'số liệu theo ngày', get_top_products: 'xếp hạng sản phẩm', project_month_end_revenue: 'dự báo cuối tháng', get_inventory_status: 'tồn kho', get_connection_status: 'trạng thái kết nối' };
+  const DEEP = 'Hãy đánh giá tình hình kinh doanh hôm nay so với hôm qua và 7 ngày trước, rồi đưa 3 giải pháp hữu ích có số liệu.';
+  async function setupChat() {
+    const box = $('#aichat');
+    if (!can('ai.use')) { box.innerHTML = '<p class="note">Tài khoản chưa có quyền dùng trợ lý AI.</p>'; return; }
+    let st; try { st = await api('ai/status'); } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+    if (!st.enabled) { box.innerHTML = '<p class="note">Trò chuyện AI đang tắt: máy chủ chưa cấu hình ANTHROPIC_API_KEY.</p>'; return; }
+    box.innerHTML = `<div class="bar" style="margin:8px 0"><button class="pri" id="aideep">Phân tích sâu bằng AI</button></div><div class="chat" id="chatlog" style="height:auto;max-height:220px"></div>
+      <div class="bar" style="margin:8px 0 0"><input id="aiq" maxlength="2000" placeholder="Hỏi về kinh doanh, kinh tế..." style="flex:1;min-width:0"><button class="pri" id="aisend">Gửi</button></div>
+      <p class="note">Số liệu do máy chủ truy vấn từ database. Trợ lý có thể sai: hãy đối chiếu trước khi quyết định.</p>`;
+    const log = $('#chatlog'); let convId = null; let busy = false;
+    try { convId = Number(sessionStorage.getItem('ecm.conv')) || null; } catch (e) { /* bỏ qua */ }
+    const add = (cls, text) => { const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
+    async function send(text) {
+      text = (text || '').trim(); if (!text || busy) return;
+      busy = true; $('#aisend').disabled = true; add('u', text);
+      const wait = add('', 'Đang tra cứu dữ liệu...');
+      try {
+        const r = await api('ai/chat', { method: 'POST', body: { message: text, conversation_id: convId } });
+        convId = r.conversation_id; try { sessionStorage.setItem('ecm.conv', String(convId)); } catch (e) { /* bỏ qua */ }
+        wait.textContent = r.reply + (r.tools_used.length ? '\n\n(Đã tra: ' + r.tools_used.map((n) => TOOL[n] || n).join(', ') + ')' : '');
+      } catch (e) { wait.textContent = 'Không trả lời được: ' + e.message; }
+      busy = false; $('#aisend').disabled = false; log.scrollTop = log.scrollHeight;
+    }
+    $('#aisend').addEventListener('click', () => { const i = $('#aiq'); const v = i.value; i.value = ''; send(v); });
+    $('#aiq').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const v = e.target.value; e.target.value = ''; send(v); } });
+    $('#aideep').addEventListener('click', () => send(DEEP));
+  }
+  setupChat();
 
   let seen = false; try { seen = sessionStorage.getItem('ecm.bub') === '1'; } catch (e) { /* bỏ qua */ }
   if (!seen) {

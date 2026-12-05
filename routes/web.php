@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ExpenseController;
@@ -93,4 +94,11 @@ Route::prefix('api/v1')->middleware('auth')->group(function () {
     });
     Route::post('shops/{shop}/inventory-tracking', [IntegrationController::class, 'inventoryTracking'])
         ->middleware('permission:inventory.manage');
+    Route::middleware('permission:ai.use')->prefix('ai')->group(function () {
+        Route::get('status', [AiController::class, 'status']);
+        Route::post('chat', [AiController::class, 'chat'])->middleware('throttle:20,1');
+        Route::get('conversations', [AiController::class, 'conversations']);
+        Route::get('conversations/{conversation}', [AiController::class, 'show'])->whereNumber('conversation');
+        Route::delete('conversations/{conversation}', [AiController::class, 'destroy'])->whereNumber('conversation');
+    });
 });
