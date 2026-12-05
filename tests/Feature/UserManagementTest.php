@@ -59,7 +59,7 @@ class UserManagementTest extends TestCase
         $base = ['name' => 'A', 'email' => 'a@example.test', 'role_id' => $this->roleId('staff')];
         $this->actingAs($this->owner)->postJson('/api/v1/users', $base + ['password' => 'ngan'])->assertUnprocessable()->assertJsonValidationErrors('password');
         $this->actingAs($this->owner)->postJson('/api/v1/users', ['email' => 'owner@example.test', 'password' => 'mat-khau-dai-123'] + $base)->assertUnprocessable()->assertJsonValidationErrors('email');
-        $this->actingAs($this->owner)->postJson('/api/v1/users', $base + ['password' => 'mat-khau-dai-123', 'role_id' => 99999])->assertUnprocessable()->assertJsonValidationErrors('role_id');
+        $this->actingAs($this->owner)->postJson('/api/v1/users', array_merge($base, ['password' => 'mat-khau-dai-123', 'role_id' => 99999]))->assertUnprocessable()->assertJsonValidationErrors('role_id');
     }
 
     public function test_new_user_can_log_in(): void
