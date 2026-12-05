@@ -13,6 +13,10 @@ class User extends Authenticatable
     protected $fillable = ['name', 'email', 'password', 'is_active'];
     protected $hidden = ['password', 'remember_token'];
 
+    // Khớp với giá trị mặc định của cột trong database: người dùng vừa tạo (chưa nạp lại từ DB)
+    // vẫn được coi là đang hoạt động, không bị middleware phân quyền chặn nhầm.
+    protected $attributes = ['is_active' => true];
+
     private ?array $permissionCache = null;
 
     protected function casts(): array
