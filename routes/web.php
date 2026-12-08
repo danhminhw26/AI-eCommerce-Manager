@@ -76,10 +76,13 @@ Route::prefix('api/v1')->middleware('auth')->group(function () {
         Route::get('products', [ReportController::class, 'products']);
         Route::get('export/daily.csv', [ReportController::class, 'exportDaily']);
         Route::get('export/orders.csv', [ReportController::class, 'exportOrders']);
+        Route::get('export/daily.xlsx', [ReportController::class, 'exportDailyXlsx']);
+        Route::get('export/orders.xlsx', [ReportController::class, 'exportOrdersXlsx']);
     });
 
     Route::middleware('permission:finance.view')->group(function () {
         Route::get('finance/reconciliation', [ReportController::class, 'reconciliation']);
+        Route::get('finance/reconciliation.xlsx', [ReportController::class, 'reconciliationXlsx']);
         Route::get('expenses', [ExpenseController::class, 'index']);
     });
     Route::middleware('permission:finance.manage')->group(function () {

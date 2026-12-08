@@ -24,7 +24,7 @@
         row('Lợi nhuận tạm tính', (c) => profitCell(c)),
       ];
       const warn = cols.filter((c) => c.profit == null && blockers(c)).map((c) => `<li><b>${esc(c.shop_name)}</b>: ${esc(blockers(c))}</li>`).join('');
-      view.innerHTML = `<div class="card"><h3>Đối soát theo gian hàng</h3>${table(['Khoản mục', ...cols.map((c) => c.shop_name)], rows, cols.map((_, i) => i + 1))}
+      view.innerHTML = `<div class="card"><h3>Đối soát theo gian hàng</h3><div class="bar"><a class="btn-link" href="/api/v1/finance/reconciliation.xlsx?${new URLSearchParams(q)}">Xuất Excel</a></div>${table(['Khoản mục', ...cols.map((c) => c.shop_name)], rows, cols.map((_, i) => i + 1))}
         ${warn ? `<div class="al w"><b>Chưa tính được lợi nhuận vì thiếu dữ liệu:</b><ul>${warn}</ul>Khai báo giá vốn ở trang Sản phẩm; phí sàn sẽ có sau khi đồng bộ dữ liệu tài chính từ sàn.</div>` : ''}
         <p class="note">Mỗi khoản chỉ tính một lần. Doanh thu theo ngày đặt hàng; các khoản phí, giá vốn, tiền thực nhận và lợi nhuận chỉ tính trên đơn đã hoàn tất.</p></div>
         <div class="card"><h3>Chi phí khác</h3>${manage ? '<div class="bar"><button class="pri" id="add">+ Thêm chi phí</button></div>' : ''}

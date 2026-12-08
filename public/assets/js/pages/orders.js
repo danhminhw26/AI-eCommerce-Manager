@@ -6,7 +6,7 @@
   bar.innerHTML = `<input id="q" placeholder="Tìm mã đơn, tên hoặc SĐT khách" style="min-width:220px">
     <select id="pl"><option value="">Mọi sàn</option><option value="shopee">Shopee</option><option value="tiktok_shop">TikTok Shop</option></select>
     <select id="st"><option value="">Mọi trạng thái</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-    ${can('reports.view') ? '<a class="btn-link" id="exp" href="#">Xuất CSV</a>' : ''}`;
+    ${can('reports.view') ? '<a class="btn-link" id="exp" href="#">Xuất CSV</a> <a class="btn-link" id="expx" href="#">Xuất Excel</a>' : ''}`;
   let t; $('#q').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { f.q = e.target.value; f.page = 1; load(); }, 350); });
   $('#pl').addEventListener('change', (e) => { f.platform = e.target.value; f.page = 1; load(); });
   $('#st').addEventListener('change', (e) => { f.status = e.target.value; f.page = 1; load(); });
@@ -14,7 +14,8 @@
   async function load() {
     skeleton(view);
     const q = { ...rq(), q: f.q, platform: f.platform, status: f.status, page: f.page, per_page: 20 };
-    const exp = $('#exp'); if (exp) exp.href = '/api/v1/reports/export/orders.csv?' + new URLSearchParams({ from: q.from, to: q.to, platform: f.platform, status: f.status });
+    const qs = new URLSearchParams({ from: q.from, to: q.to, platform: f.platform, status: f.status });
+    if ($('#exp')) { $('#exp').href = '/api/v1/reports/export/orders.csv?' + qs; $('#expx').href = '/api/v1/reports/export/orders.xlsx?' + qs; }
     try {
       const p = await api('orders', { query: q });
       view.innerHTML = table(['Mã đơn', 'Sàn', 'Ngày đặt', 'Trạng thái', 'Khách hàng', 'Tiền hàng', 'Giảm giá', 'Tổng khách trả', 'Hoàn'],

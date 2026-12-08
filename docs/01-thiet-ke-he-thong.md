@@ -109,7 +109,7 @@ Tiền tệ lưu số nguyên VND (không dùng số thực) để tránh sai s�
 | GET | /integrations/callback/{platform} | integrations.manage | sàn chuyển hướng trình duyệt về đây (ngoài /api/v1) |
 | POST | /webhooks/{platform} | chữ ký sàn | không session/CSRF; sai chữ ký trả 401 |
 
-Chưa có: dashboard UI, trợ lý AI, quản lý người dùng, xuất .xlsx (cần thêm thư viện, xem mục 6).
+
 
 ## 4. Luồng đồng bộ đơn hàng (thiết kế cho bước tích hợp)
 
@@ -143,7 +143,7 @@ Lần đầu kết nối: lấy 30 ngày gần nhất theo từng cửa sổ nh�
 - **Lợi nhuận tạm tính** = tiền thực nhận − giá vốn − chi phí khác trong kỳ, chỉ trên đơn **đã hoàn tất**. Trả về `null` kèm `profit_blockers` nếu còn dòng hàng chưa có giá vốn hoặc đơn hoàn tất chưa có phí sàn. Không ước lượng.
 - Giá vốn lấy từ `cost_price_snapshot` (chốt khi tạo dòng hàng), không đổi khi giá vốn sản phẩm đổi về sau.
 - "Lãi gộp" theo SKU = doanh thu SKU − giá vốn, chưa gồm phí sàn, vận chuyển, quảng cáo.
-- Giới hạn đã biết: phí trên đơn hoàn hàng sau khi đã hoàn tất không được tính; đơn hoàn hàng thiếu số tiền hoàn sẽ có cảnh báo. Xuất .xlsx cần `composer require openspout/openspout`, làm khi bạn xác nhận.
+- Giới hạn đã biết: phí trên đơn hoàn hàng sau khi đã hoàn tất không được tính; đơn hoàn hàng thiếu số tiền hoàn sẽ có cảnh báo. Xuất Excel: xem mục 11.
 
 ## 7. Khung kết nối Shopee / TikTok Shop
 
@@ -286,4 +286,17 @@ sequenceDiagram
 | GET | /roles | users.manage |
 | GET | /categories | products.view hoặc products.manage |
 | POST, PUT, DELETE | /categories[/{id}] | products.manage |
+
+## 11. Xuất Excel (.xlsx)
+
+| Đường dẫn | Quyền | Nội dung |
+|---|---|---|
+| `GET /api/v1/reports/export/daily.xlsx` | reports.view | báo cáo theo ngày (cùng cột với CSV) |
+| `GET /api/v1/reports/export/orders.xlsx` | reports.view | danh sách đơn hàng, ghi theo luồng (không nạp hết vào bộ nhớ) |
+| `GET /api/v1/finance/reconciliation.xlsx` | finance.view | đối soát từng gian hàng và tổng |
+
+Cùng tham số `from`, `to`, `platform`, `shop_id` như các API báo cáo (tối đa 366 ngày). Số tiền và số lượng được ghi là **số** (định dạng `#,##0`), lợi nhuận thiếu dữ liệu ghi "Chưa đủ dữ liệu".
+Thư viện: `openspout/openspout ^4.28` (cần ext-zip, ext-xmlreader, ext-dom). `composer.json` đặt `config.platform.php = 8.2.0` để kết quả cài đặt giống nhau trên PHP 8.2 và 8.3.
+
+**Bảo mật (đã kiểm chứng khi chạy thật):** OpenSpout tự coi chuỗi bắt đầu bằng `=` là công thức khi dùng `Cell::fromValue()`. Vì vậy `XlsxExport` tạo mọi chuỗi bằng `StringCell` (lưu dạng `inlineStr`), nên tên sản phẩm/khách hàng như `=HYPERLINK(...)` luôn là văn bản. Có test kiểm tra file không chứa thẻ `<f>`.
 
