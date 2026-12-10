@@ -17,13 +17,14 @@
       view.innerHTML = `<div class="card"><div class="bar"><input id="q" placeholder="Tìm tên hoặc SKU" value="${esc(f.q)}" style="min-width:220px">
           <select id="cf"><option value="">Mọi danh mục</option>${cats.map((c) => `<option value="${c.id}" ${String(f.cat) === String(c.id) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
           ${manage ? '<button class="pri" id="add">+ Thêm sản phẩm</button> <button id="cm">Danh mục</button>' : ''}</div>
-        ${table(['Sản phẩm', 'Danh mục', 'SKU', 'Giá bán', 'Giá vốn', ''], p.data.map((x) => {
+        ${table(['', 'Sản phẩm', 'Danh mục', 'SKU', 'Giá bán', 'Giá vốn', ''], p.data.map((x) => {
           const vs = x.variants || []; const prices = vs.map((v) => v.price);
           const miss = vs.some((v) => v.cost_price == null);
-          return [esc(x.name), esc(x.category ? x.category.name : '–'), esc(vs.map((v) => v.sku).join(', ')), prices.length ? (Math.min(...prices) === Math.max(...prices) ? vnd(prices[0]) : vnd(Math.min(...prices)) + ' – ' + vnd(Math.max(...prices))) : '–',
+          const im = (x.images || []).find((i) => i.is_primary) || (x.images || [])[0];
+          return [im ? `<img src="${esc(im.src)}" alt="" width="36" height="36" loading="lazy" style="object-fit:cover;border-radius:6px">` : '', esc(x.name), esc(x.category ? x.category.name : '–'), esc(vs.map((v) => v.sku).join(', ')), prices.length ? (Math.min(...prices) === Math.max(...prices) ? vnd(prices[0]) : vnd(Math.min(...prices)) + ' – ' + vnd(Math.max(...prices))) : '–',
             miss ? '<span class="tag warn">Thiếu giá vốn</span>' : '<span class="tag ok">Đủ</span>',
             manage ? `<button data-e="${x.id}">Sửa</button> <button class="danger" data-d="${x.id}" data-n="${esc(x.name)}">Xóa</button>` : ''];
-        }), [3])}${pager(p)}</div>`;
+        }), [4])}${pager(p)}</div>`;
       let t; $('#q').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { f.q = e.target.value; f.page = 1; loadList(); $('#q')?.focus(); }, 350); });
       $('#cf').addEventListener('change', (e) => { f.cat = e.target.value; f.page = 1; loadList(); });
       $('#add')?.addEventListener('click', () => form(null));
@@ -54,6 +55,26 @@
     });
   }
 
+
+  const imgHtml = (list) => (list.length ? list.map((i) => `<span style="display:inline-block;margin:0 8px 8px 0;text-align:center"><img src="${esc(i.src)}" alt="" width="72" height="72" style="object-fit:cover;border-radius:8px;border:${i.is_primary ? '3px solid var(--navy2)' : '1px solid var(--line)'}"><br>${i.is_primary ? '<span class="tag ok">Ảnh chính</span>' : `<button type="button" data-pri="${i.id}">Đặt chính</button>`} <button type="button" class="danger" data-del="${i.id}" aria-label="Xóa ảnh">✕</button></span>`).join('') : '<p class="note">Chưa có ảnh.</p>');
+  function imageBox(root, id, list) {
+    const box = $('#imgs', root);
+    const refresh = async () => { try { list = (await api('products/' + id)).images || []; } catch (e) { /* giữ danh sách cũ */ } draw(); };
+    const draw = () => {
+      box.innerHTML = imgHtml(list);
+      $$('[data-pri]', box).forEach((b) => b.addEventListener('click', async () => { try { await api('images/' + b.dataset.pri + '/primary', { method: 'PUT' }); refresh(); } catch (e) { toast(e.message, 'err'); } }));
+      $$('[data-del]', box).forEach((b) => b.addEventListener('click', async () => { try { await api('images/' + b.dataset.del, { method: 'DELETE' }); refresh(); } catch (e) { toast(e.message, 'err'); } }));
+    };
+    $('#imgup', root).addEventListener('change', async (e) => {
+      for (const file of e.target.files) {
+        const fd = new FormData(); fd.append('image', file);
+        try { await api(`products/${id}/images`, { method: 'POST', body: fd }); } catch (err) { toast(`${file.name}: ${err.message}`, 'err'); }
+      }
+      e.target.value = ''; refresh();
+    });
+    draw();
+  }
+
   const vrow = (v = {}) => `<div class="vrow" data-vid="${esc(v.id || '')}">
     <label>SKU<input name="sku" value="${esc(v.sku || '')}" required maxlength="100"></label>
     <label>Phân loại<input name="name" value="${esc(v.name || '')}" maxlength="150"></label>
@@ -70,9 +91,11 @@
       body: `<div class="f"><label style="grid-column:1/-1">Tên sản phẩm<input id="pn" value="${esc(p.name)}" required maxlength="255"></label>
         <label>Danh mục<select id="pc"><option value="">Chưa phân loại</option>${cats.map((c) => `<option value="${c.id}" ${p.category_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
         <label style="grid-column:1/-1">Mô tả<textarea id="pd" rows="3" maxlength="10000">${esc(p.description || '')}</textarea></label></div>
+        ${id ? '<h4>Ảnh sản phẩm</h4><div id="imgs"></div><input type="file" id="imgup" accept="image/jpeg,image/png,image/webp" multiple><p class="note">JPG, PNG hoặc WebP, tối đa 3 MB mỗi ảnh, 8 ảnh mỗi sản phẩm. Ảnh lưu trên máy chủ.</p>' : '<p class="note">Lưu sản phẩm trước, rồi mở lại bằng nút Sửa để thêm ảnh.</p>'}
         <h4>Biến thể / SKU</h4><div id="vs">${(p.variants.length ? p.variants : [{}]).map(vrow).join('')}</div>
         <button type="button" id="addv">+ Thêm biến thể</button><p class="note">Để trống giá vốn nếu chưa biết: hệ thống sẽ không tính lợi nhuận cho đến khi có giá vốn.</p>`,
       onOpen: (root) => {
+        if (id) imageBox(root, id, p.images || []);
         const bind = () => $$('.rm', root).forEach((b) => { b.onclick = () => { if ($$('.vrow', root).length > 1 && !b.closest('.vrow').dataset.vid) b.closest('.vrow').remove(); else toast('Không thể bỏ biến thể đã lưu hoặc biến thể duy nhất.', 'err'); }; });
         $('#addv', root).onclick = () => { $('#vs', root).insertAdjacentHTML('beforeend', vrow()); bind(); };
         bind();

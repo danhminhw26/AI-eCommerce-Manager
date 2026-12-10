@@ -10,6 +10,10 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
+        // Cài mới, chưa có tài khoản nào: đưa người dùng tới bước thiết lập (chỉ khi được bật).
+        if (config('ecommerce.setup.allow_web') && !\App\Models\User::query()->exists()) {
+            return redirect('/setup');
+        }
         return view('auth.login');
     }
 
