@@ -227,7 +227,7 @@ app/Support/Menu.php                       danh mục trang + quyền (dùng cho
 Phân quyền giao diện: menu và nút chỉ hiện khi người dùng có quyền, nhưng quyền thật được kiểm ở backend cho từng route và từng API.
 Bot chibi chỉ hiện với người có quyền `reports.view`; nó đánh giá ngày hôm nay từ số liệu thật. **Trò chuyện AI chưa khả dụng** vì module AI chưa viết ở backend, ô nhập bị khóa và ghi rõ như vậy.
 
-Những mục prototype có nhưng bản chính thức chưa có: ảnh sản phẩm, trang cài đặt hệ thống riêng (đổi giao diện sáng/tối nằm ở thanh trên). Quản lý danh mục và người dùng: xem mục 10.
+Những mục prototype có nhưng bản chính thức chưa có: trang cài đặt hệ thống riêng (đổi giao diện sáng/tối nằm ở thanh trên). Quản lý danh mục và người dùng: xem mục 10.
 
 ## 9. Trợ lý AI (backend)
 
@@ -299,4 +299,16 @@ Cùng tham số `from`, `to`, `platform`, `shop_id` như các API báo cáo (t�
 Thư viện: `openspout/openspout ^4.28` (cần ext-zip, ext-xmlreader, ext-dom). `composer.json` đặt `config.platform.php = 8.2.0` để kết quả cài đặt giống nhau trên PHP 8.2 và 8.3.
 
 **Bảo mật (đã kiểm chứng khi chạy thật):** OpenSpout tự coi chuỗi bắt đầu bằng `=` là công thức khi dùng `Cell::fromValue()`. Vì vậy `XlsxExport` tạo mọi chuỗi bằng `StringCell` (lưu dạng `inlineStr`), nên tên sản phẩm/khách hàng như `=HYPERLINK(...)` luôn là văn bản. Có test kiểm tra file không chứa thẻ `<f>`.
+
+## 12. Ảnh sản phẩm, thiết lập lần đầu, sao lưu
+
+**Ảnh sản phẩm (lưu trên ổ đĩa máy chủ):** `POST /api/v1/products/{id}/images` (multipart, trường `image`), `PUT /api/v1/images/{id}/primary`, `DELETE /api/v1/images/{id}` (quyền `products.manage`); xem ảnh qua `GET /media/products/{id}` (cần đăng nhập và quyền xem sản phẩm).
+- Lưu ở disk `local` (`storage/app/private/product-images/{sản phẩm}/{uuid}.{jpg|png|webp}`), **không có thư mục công khai** và không cần `storage:link` (chạy được trên Windows không có quyền tạo symlink).
+- Chỉ nhận JPG/PNG/WebP, kiểm tra theo **nội dung tệp** (không tin phần mở rộng), tối đa 3 MB và 6000×6000 px, tối đa 8 ảnh mỗi sản phẩm. Không nhận SVG (có thể chứa script). Tên tệp do người dùng gửi không được dùng.
+- Khi phục vụ: đúng `Content-Type`, `X-Content-Type-Options: nosniff`, CSP `sandbox`.
+- Xóa ảnh xóa luôn tệp; ảnh chính tự chuyển sang ảnh kế tiếp. Giới hạn: chưa tạo ảnh thu nhỏ, chưa tự xóa tệp khi xóa mềm sản phẩm.
+
+**Thiết lập lần đầu:** khi `ALLOW_WEB_SETUP=true` và database chưa có người dùng, `/login` chuyển tới `/setup` để tạo chủ sở hữu (mật khẩu tối thiểu 10 ký tự), đồng thời nạp vai trò, quyền, nền tảng và kho mặc định. Có người dùng rồi thì `/setup` tự đóng. Mặc định **tắt** để máy chủ công khai không bị tạo tài khoản trái phép.
+**`php artisan app:bootstrap`:** chạy migration và nạp dữ liệu cấu hình (idempotent, không tạo người dùng), dùng mỗi lần khởi động bản cài.
+**`php artisan app:backup`:** sao lưu SQLite bằng `VACUUM INTO` (bản chụp nhất quán khi đang chạy), giữ 14 bản mới nhất; lịch tự chạy lúc 02:00 hằng ngày khi dùng SQLite. Với MySQL dùng `mysqldump`. Sao lưu **chưa** bao gồm thư mục ảnh: hãy sao chép cả thư mục dữ liệu.
 
