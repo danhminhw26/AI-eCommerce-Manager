@@ -20,6 +20,9 @@ return [
         'api_host' => 'https://open-api.tiktokglobalshop.com',
         'authorize_url' => 'https://services.tiktokshop.com/open/authorize',
     ],
+    // Trang /setup tạo tài khoản chủ sở hữu đầu tiên khi database còn trống. Mặc định TẮT (an toàn cho máy chủ công khai);
+    // bản cài trên Windows bật để người dùng không cần sửa file .env.
+    'setup' => ['allow_web' => (bool) env('ALLOW_WEB_SETUP', false)],
     'customer' => ['loyal_orders' => (int) env('CUSTOMER_LOYAL_ORDERS', 5)],
     'inventory' => [
         // true: đơn shipped/completed xuất kho; false: chỉ nhả phần đã giữ (kho do bạn tự cập nhật).

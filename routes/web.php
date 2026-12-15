@@ -8,9 +8,11 @@ use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProductImageController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SetupController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WebhookController;
 use App\Support\Menu;
@@ -19,6 +21,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::get('/setup', [SetupController::class, 'show']);
+    Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:10,1');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
@@ -38,6 +42,10 @@ Route::middleware('auth')->group(function () {
     }
 });
 
+// Ảnh sản phẩm: phục vụ qua controller để kiểm quyền (không có thư mục công khai).
+Route::get('media/products/{image}', [ProductImageController::class, 'show'])
+    ->middleware(['auth', 'permission:products.view,products.manage'])->name('media.product');
+
 // API nội bộ dùng session + CSRF (gửi header X-CSRF-TOKEN từ frontend).
 Route::prefix('api/v1')->middleware('auth')->group(function () {
     Route::get('me', [AuthController::class, 'me']);
@@ -51,6 +59,9 @@ Route::prefix('api/v1')->middleware('auth')->group(function () {
         Route::put('products/{product}', [ProductController::class, 'update']);
         Route::delete('products/{product}', [ProductController::class, 'destroy']);
         Route::delete('variants/{variant}', [ProductController::class, 'destroyVariant']);
+        Route::post('products/{product}/images', [ProductImageController::class, 'store']);
+        Route::put('images/{image}/primary', [ProductImageController::class, 'primary']);
+        Route::delete('images/{image}', [ProductImageController::class, 'destroy']);
     });
 
     Route::middleware('permission:orders.view')->group(function () {

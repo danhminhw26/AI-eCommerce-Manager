@@ -14,7 +14,7 @@ Hệ thống quản lý và phân tích bán hàng Shopee Việt Nam + TikTok Sh
 | Trợ lý AI ở backend (trò chuyện, gọi công cụ truy vấn dữ liệu thật) | Có, **chưa gọi thử với khóa thật** (cần `ANTHROPIC_API_KEY`, docs mục 9) |
 | Quản lý người dùng, danh mục sản phẩm | Có |
 | Xuất Excel (.xlsx) và CSV | Có (cần ext-zip, ext-xmlreader) |
-| Ảnh sản phẩm | **Chưa** |
+| Ảnh sản phẩm (lưu ổ đĩa máy chủ), thiết lập lần đầu, sao lưu SQLite | Có |
 
 Lưu ý: mã đã qua kiểm tra cú pháp và chạy thử giao diện bằng trình duyệt giả lập, nhưng **chưa từng chạy migration/test trong Laravel thật**. Đẩy lên GitHub rồi xem kết quả ở tab Actions, hoặc chạy `php artisan test` trên máy bạn.
 

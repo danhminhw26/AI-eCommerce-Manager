@@ -17,7 +17,7 @@ class ProductController extends Controller
 
     public function index(Request $r)
     {
-        $q = Product::query()->with(['category:id,name', 'variants:id,product_id,sku,name,price,cost_price'])
+        $q = Product::query()->with(['category:id,name', 'variants:id,product_id,sku,name,price,cost_price', 'images:id,product_id,is_primary,sort_order'])
             ->when($r->query('q'), function ($q, $s) {
                 $like = '%' . addcslashes($s, '%_\\') . '%';
                 $q->where(fn ($w) => $w->where('name', 'like', $like)

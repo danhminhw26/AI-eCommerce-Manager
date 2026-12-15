@@ -47,8 +47,8 @@
     }
     const res = await fetch(url, {
       method, credentials: 'same-origin',
-      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf(), ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? (body instanceof FormData ? body : JSON.stringify(body)) : undefined,
     });
     if (res.status === 401 || res.status === 419) { location.href = '/login'; throw new Error('Phiên đăng nhập đã hết hạn.'); }
     if (res.status === 204) return null;
