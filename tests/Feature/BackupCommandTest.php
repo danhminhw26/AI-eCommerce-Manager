@@ -15,7 +15,10 @@ class BackupCommandTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->db = tempnam(sys_get_temp_dir(), 'bk') . '.sqlite';
+        $base = tempnam(sys_get_temp_dir(), 'bk');
+        $this->db = $base . '.sqlite';
+        touch($this->db);   // SQLite yêu cầu tệp phải tồn tại trước khi kết nối
+        @unlink($base);
         $this->dir = sys_get_temp_dir() . '/ecm-backup-' . uniqid();
         config(['database.connections.bk' => ['driver' => 'sqlite', 'database' => $this->db, 'prefix' => '', 'foreign_key_constraints' => true], 'database.default' => 'bk']);
         DB::purge('bk');
